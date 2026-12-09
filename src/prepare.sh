@@ -130,6 +130,11 @@ EOF
   mkdir /tmp/cache
   ici_log
   ici_color_output BOLD "Add mount points to sbuild's fstab"
+  # The default fstab shipped with sbuild binds /var/lib/sbuild/build to /build.
+  # Ensure the source dir exists and create /build inside the chroot, otherwise
+  # schroot's 10mount fails with "special device /var/lib/sbuild/build does not exist".
+  ici_asroot mkdir -p /var/lib/sbuild/build
+  ici_asroot mkdir -p "$chroot_folder/build"
   cat <<- EOF | ici_asroot tee -a /etc/schroot/sbuild/fstab
 $CCACHE_DIR  /build/ccache   none    rw,bind         0       0
 $DEBS_PATH   /build/repo     none    rw,bind         0       0

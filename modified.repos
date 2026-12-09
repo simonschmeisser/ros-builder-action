@@ -15,3 +15,7 @@ repositories:
     type: git
     url: https://github.com/isys-vision/rosbag_snapshot.git
     version: mikado
+  xacro:
+    type: git
+    url: https://github.com/isys-vision/xacro.git
+    version: mikado

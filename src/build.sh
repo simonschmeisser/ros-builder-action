@@ -404,6 +404,27 @@ function build_python_pkg {
   local version_link; version_link=$(source_link "${version%"$DEB_DISTRO"}") || true
   rm -rf .git
 
+  # stdeb requires a maintainer address; patch setup.cfg if setup.py defines a
+  # maintainer without an email address (e.g. catkin-sphinx)
+  local maintainer; maintainer="$(python3 setup.py --maintainer 2> /dev/null)"
+  local maintainer_email; maintainer_email="$(python3 setup.py --maintainer-email 2> /dev/null)"
+  [ "$maintainer" = "UNKNOWN" ] && maintainer=""
+  [ "$maintainer_email" = "UNKNOWN" ] && maintainer_email=""
+  if [ -n "$maintainer" ] && [ -z "$maintainer_email" ]; then
+    local maintainer_line="Maintainer: $maintainer <unknown@todo.com>"
+    if [ -s ./setup.cfg ]; then
+      # separate from the last line if the file misses a trailing newline
+      [ -n "$(tail -c 1 ./setup.cfg)" ] && printf '\n' >> ./setup.cfg
+      if grep -q '^\[DEFAULT\]' ./setup.cfg; then
+        printf '%s\n' "$maintainer_line" >> ./setup.cfg
+      else
+        printf '\n[DEFAULT]\n%s\n' "$maintainer_line" >> ./setup.cfg
+      fi
+    else
+      printf '[DEFAULT]\n%s\n' "$maintainer_line" > ./setup.cfg
+    fi
+  fi
+
   ici_label "${SBUILD_QUIET[@]}" python3 setup.py --command-packages=stdeb.command sdist_dsc --debian-version "$debian_version" bdist_deb || return 4
 
   BUILT_PACKAGES+=("$((idx+1))/$total $deb_pkg_name: $version_link")

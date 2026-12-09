@@ -10,8 +10,12 @@ ici_cmd validate_deb_sources EXTRA_DEB_SOURCES
 
 ## Add required apt gpg keys and sources
 # Jochen's ppa for mmdebstrap, sbuild
-ici_append INSTALL_HOST_GPG_KEYS "sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys D8A3751519274DEF"
-ici_append EXTRA_HOST_SOURCES "deb http://ppa.launchpad.net/v-launchpad-jochen-sprickerhof-de/sbuild/ubuntu jammy main"
+# InRelease is dual-signed: current key 0A05879F75AE447E and legacy key D8A3751519274DEF
+ici_append INSTALL_HOST_GPG_KEYS "sudo mkdir -p /etc/apt/keyrings \
+&& curl -fsSL 'https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x0A05879F75AE447E' | sudo gpg --dearmor --yes -o /etc/apt/keyrings/sbuild-ppa.gpg \
+&& curl -fsSL 'https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xD8A3751519274DEF' | sudo gpg --dearmor --batch --yes -o /etc/apt/keyrings/sbuild-ppa-legacy.gpg \
+&& gpg --show-keys --with-fingerprint /etc/apt/keyrings/sbuild-ppa.gpg /etc/apt/keyrings/sbuild-ppa-legacy.gpg"
+ici_append EXTRA_HOST_SOURCES "deb [signed-by=/etc/apt/keyrings/sbuild-ppa.gpg,/etc/apt/keyrings/sbuild-ppa-legacy.gpg] http://ppa.launchpad.net/v-launchpad-jochen-sprickerhof-de/sbuild/ubuntu jammy main"
 ici_cmd restrict_src_to_packages "release o=v-launchpad-jochen-sprickerhof-de" "mmdebstrap sbuild"
 
 # Configure sources
@@ -69,5 +73,6 @@ ici_timed "Configure ~/.sbuildrc" configure_sbuildrc
 
 ici_cmd cp "$SRC_PATH/README.md.in" "$DEBS_PATH"
 
-# Add user to group sbuild
+# Add user to group sbuild (create the group if the sbuild package didn't)
+ici_asroot bash -c 'getent group sbuild >/dev/null || groupadd sbuild'
 ici_asroot usermod -a -G sbuild "$USER"
